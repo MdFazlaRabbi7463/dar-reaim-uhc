@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use this analysis pipeline, please cite it as below."
+title: "Digital Asset Register — RE-AIM Evaluation: Analysis Pipeline"
+authors:
+  - family-names: Rabbi
+    given-names: "Md. Fazla"
+    affiliation: "Directorate General of Health Services, Ministry of Health and Family Welfare, Bangladesh"
+date-released: 2026-09-30
+license: MIT
+repository-code: "https://github.com/<org-or-user>/dar-reaim-uhc"
+keywords:
+  - RE-AIM
+  - implementation science
+  - digital health governance
+  - medical equipment management
+  - Bangladesh

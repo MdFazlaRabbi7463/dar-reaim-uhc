@@ -1,0 +1,43 @@
+name: Reproduce results section
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: "4.4"
+
+      - uses: r-lib/actions/setup-renv@v2
+
+      - name: Run unit tests
+        run: Rscript -e 'testthat::test_dir("tests/testthat")'
+
+      # NOTE: this CI job assumes data-raw/Fixed_Asset_Register.xlsx is
+      # supplied via a repository secret / self-hosted runner mount, or
+      # that raw data is intentionally excluded (see data-raw/README.md,
+      # data-governance note) and this step is adapted to pull it from
+      # an access-controlled source instead. It is NOT committed to the
+      # repo by default (.gitignore excludes it).
+      - name: Run full pipeline
+        run: Rscript scripts/run_all.R
+
+      - name: Render results section
+        run: Rscript -e 'rmarkdown::render("reports/results_section.Rmd")'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: results-outputs
+          path: |
+            outputs/
+            reports/results_section.docx

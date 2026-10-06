@@ -1,0 +1,29 @@
+Package: darReaimUHC
+Title: RE-AIM Evaluation Pipeline for the Bangladesh Digital Asset Register
+Version: 0.1.0
+Authors@R: person("Md. Fazla", "Rabbi",
+    email = "REPLACE_WITH_EMAIL@dghs.gov.bd",
+    role = c("aut", "cre"))
+Description: Reproducible research compendium (not a distributed R package —
+    DESCRIPTION is included for renv dependency tracking and metadata only)
+    that imports, cleans, and analyses the Bangladesh MOHFW Digital Asset
+    Register export to produce the Results section of the associated
+    RE-AIM implementation research manuscript.
+License: MIT
+Encoding: UTF-8
+Imports:
+    readxl,
+    janitor,
+    dplyr,
+    stringr,
+    tidyr,
+    tibble,
+    lubridate,
+    purrr,
+    ggplot2,
+    gt,
+    here,
+    readr,
+    rmarkdown,
+    knitr,
+    testthat

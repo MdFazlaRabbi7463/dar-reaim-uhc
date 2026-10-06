@@ -1,0 +1,28 @@
+# Raw data — see data-raw/README.md before ever removing this line
+data-raw/*.xlsx
+data-raw/*.xls
+data-raw/*.csv
+!data-raw/upazila_division_lookup.csv
+!data-raw/README.md
+
+# Generated data/outputs — reproducible from scripts/run_all.R
+data/*.rds
+outputs/tables/*
+outputs/figures/*
+outputs/quality_flags.csv
+!outputs/tables/.gitkeep
+!outputs/figures/.gitkeep
+
+# R
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+renv/library/
+renv/local/
+renv/python/
+renv/staging/
+
+# OS
+.DS_Store
+Thumbs.db

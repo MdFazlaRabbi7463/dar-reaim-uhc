@@ -1,0 +1,76 @@
+---
+title: "Results"
+subtitle: "Scaling a Digital Asset Register Across Upazila Health Complexes: a RE-AIM evaluation"
+output:
+  word_document: default
+  bookdown::html_document2: default
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
+library(here)
+library(dplyr)
+
+invisible(lapply(
+  sort(list.files(here("R"), pattern = "\\.R$", full.names = TRUE)),
+  source
+))
+
+# Reuse the cleaned dataset if run_all.R has already produced it;
+# otherwise build it here so this document can be knit standalone.
+clean_path <- here("data", "dar_clean.rds")
+if (file.exists(clean_path)) {
+  clean <- readRDS(clean_path)
+} else {
+  raw   <- import_dar_register(here("data-raw", "Fixed_Asset_Register.xlsx"))
+  clean <- clean_dar_register(raw)
+}
+
+TOTAL_UHC <- 429  # update to the denominator current at your reporting date
+
+reach          <- reach_summary(clean, total_uhc = TOTAL_UHC)
+effectiveness  <- effectiveness_summary(clean)
+eff_by_equip   <- effectiveness_by_equipment(clean)
+condemnable    <- condemnable_ranking(clean)
+
+adoption_depth <- adoption_depth_summary(clean)
+
+completeness_tbl <- implementation_completeness(clean)
+date_trio        <- date_trio_completeness(clean)
+quality_flags    <- check_unparsed(clean)
+
+maint_schedule <- maintenance_schedule_summary(clean)
+lifespan       <- lifespan_status_summary(clean)
+
+func_pct <- effectiveness$pct[effectiveness$present_status == "Functional"]
+cond_pct <- effectiveness$pct[effectiveness$present_status == "Condemn-able"]
+notinst_pct <- effectiveness$pct[effectiveness$present_status == "Not Installed"]
+```
+
+Results are organised under the five RE-AIM dimensions — Reach, Effectiveness, Adoption, Implementation, and Maintenance — consistent with the study's implementation research framework. All figures below are computed directly from the cleaned Digital Asset Register export (`r nrow(clean)` records across `r n_distinct(clean$facility)` facilities); no value in this section is hand-entered.
+
+## Reach
+
+Of `r reach$total_sanctioned_uhc` sanctioned Upazila Health Complexes, `r reach$n_facilities_reporting` (`r fmt_pct(reach$n_facilities_reporting, reach$total_sanctioned_uhc)`) had digitised at least one fixed asset record in the DAR as of the extract date. A total of `r format(reach$n_assets_digitised, big.mark = ",")` assets were digitised nationally, with a combined recorded value of `r fmt_crore(reach$total_asset_value_bdt)`. Facilities contributed a median of `r reach$median_assets_per_facility` assets each (mean `r reach$mean_assets_per_facility`).
+
+## Effectiveness
+
+Functional-status assessment of the `r sum(effectiveness$n)` registered assets with a recorded status showed that `r func_pct`% were functional, `r cond_pct`% were condemn-able and eligible for formal decommissioning, and `r notinst_pct`% were recorded as not yet installed. Condemn-able rates varied substantially by equipment category (Table 2; Figure 2): among equipment types with at least 20 registered units, `r condemnable$equipment_type[1]` carried the highest condemn-able rate (`r condemnable$pct_condemnable[1]`%), compared with a national average of `r cond_pct`%.
+
+## Adoption
+
+*(Facility-level proxy only — see limitation note below.)* Reporting facilities contributed a median of `r adoption_depth$median_assets` digitised assets each (IQR `r adoption_depth$p25_assets`–`r adoption_depth$p75_assets`), ranging from `r adoption_depth$min_assets` to `r adoption_depth$max_assets`, indicating [substantial / limited — *edit based on your interpretation*] variation in the depth to which individual facilities engaged with the digitisation process.
+
+> **Limitation:** the asset register does not contain personnel-level fields. Reporting on staff/cadre adoption (e.g., number and role of personnel trained) requires joining an external training register via `join_training_data()` (see `R/05_adoption.R`) and is not fabricated here in its absence.
+
+## Implementation
+
+Field-level completeness varied across the register (Table 3; Figure 3). The least-complete field was `r completeness_tbl$field[1]` (`r completeness_tbl$pct_present[1]`% complete), while `r sum(completeness_tbl$pct_present >= 95)` of `r nrow(completeness_tbl)` core fields exceeded 95% completeness. `r date_trio$pct_all_three_dates_present`% of records carried a complete acquisition/receipt/installation date trio. A structured data-quality check flagged `r nrow(quality_flags)` records (`r fmt_pct(nrow(quality_flags), nrow(clean))`) for review, most commonly `r names(sort(table(quality_flags$flag), decreasing = TRUE))[1]`.
+
+## Maintenance
+
+`r maint_schedule$overall$pct_with_schedule`% of registered assets had a defined maintenance schedule (of these, the most common frequency was `r maint_schedule$by_frequency$maintenance_schedule[1]`, `r maint_schedule$by_frequency$pct_of_scheduled[1]`% of scheduled assets). Of assets for which a valid life span was recorded, `r lifespan$overall$pct_exceeded`% had already exceeded their approximate useful life span (Figure 4), rising to `r lifespan$by_equipment$pct_exceeded[1]`% among `r lifespan$by_equipment$equipment_type[1]` — the equipment category with the highest exceedance rate among types with at least 20 registered units — indicating a concentrated forward replacement burden rather than a uniform one.
+
+---
+
+*Note to author: bracketed text (e.g. "[substantial / limited...]") flags a judgement call the pipeline cannot make for you and must be edited before submission. Everything else in this document regenerates automatically from `data-raw/Fixed_Asset_Register.xlsx` on knit — re-run `scripts/run_all.R` after any data refresh and re-knit rather than hand-editing figures here.*

@@ -1,0 +1,24 @@
+# RE-AIM operationalisation map
+
+This document is the analytic audit trail: for every RE-AIM dimension,
+which raw field(s) it draws on, which function computes it, which
+table/figure reports it, and — critically — what it does **not** cover
+given what this dataset contains. Keep this file in sync whenever a
+function in `R/` changes; a reviewer should be able to trace every
+number in the Results section back to a row here.
+
+| Dimension | Definition (Glasgow et al.) | Data fields used | Function(s) | Output | Known limitation |
+|---|---|---|---|---|---|
+| **Reach** | Absolute number, proportion, and representativeness of settings that participate | `facility`, `asset_tag`, `purchase_value_bdt` | `reach_summary()`, `reach_by_division()` | Table 1, narrative ¶1 | Division/district breakdown requires an external facility→district→division lookup (`data-raw/upazila_division_lookup.csv`, template only — must be completed against LGD/BBS boundary data). The register's own location text is not reliably structured for this. |
+| **Effectiveness** | Impact on the outcome the intervention targets | `present_status`, `equipment_type`, `purchase_value_bdt` | `effectiveness_summary()`, `effectiveness_by_equipment()`, `condemnable_ranking()`, `value_by_status()` | Table 2, Figures 1–2, narrative ¶2 | "Effectiveness" here is the *equipment-management outcome the register makes visible* (functional status), not a controlled before/after comparison — this is a single cross-sectional extract. |
+| **Adoption** | Number/proportion/representativeness of *settings and staff* who initiate the programme | `facility`, record counts | `adoption_proxy_by_facility()`, `adoption_depth_summary()` | narrative ¶3 | **Partial only.** The register has no personnel/staff fields, so staff-level adoption (who was trained, which cadre engaged) cannot be computed from this file. `join_training_data()` in `R/05_adoption.R` is the documented join point for a personnel/training export once available — do not report cadre/training figures without it. |
+| **Implementation** | Fidelity/consistency of delivering the intervention's protocol | Completeness of every column; `check_unparsed()` flags | `implementation_completeness()`, `implementation_quality_flags()`, `date_trio_completeness()` | Table 3, Figure 3, narrative ¶4 | Completeness is a *data-quality* proxy for implementation fidelity, not a direct measure of, e.g., whether SOPs were followed at point of entry — treat as complementary to qualitative implementation-monitoring evidence, not a substitute for it. |
+| **Maintenance** | Institutionalisation/sustainment of the programme over time (system-level) and, here, of the asset base (asset-level) | `maintenance_schedule`, `asset_age_years`, `life_span_years`, `life_span_exceeded` | `maintenance_schedule_summary()`, `lifespan_status_summary()`, `lifespan_vs_status()` | Table 4, Figure 4, narrative ¶5 | This is the **asset-level** half of Maintenance only. System-level maintenance (e.g., was refresher training institutionalised after donor transition, was WhatsApp-based monitoring sustained) is a programme-process question this export cannot answer — it needs the same external monitoring records flagged under Adoption. |
+
+## Known data limitations (apply across all dimensions)
+
+- **`supplier_manufacturer_raw` and `brand_model_raw` are not further parsed.** These columns mix supplier name, manufacturer name, and (inconsistently) a repeated facility/location string, with no reliable delimiter. They are retained as free text for manual/qualitative use, not structured analysis.
+- **District/division is not a native field.** It appears, inconsistently, inside the free-text `department_unit_location` column for some records and not others. Do not attempt to regex-extract it from that field — use the lookup-table join in `reach_by_division()` instead, and complete the lookup template first.
+- **`purchase_value_bdt == 0`** (flagged by `check_unparsed()`) most likely represents a genuinely missing valuation, not a zero-cost asset — exclude these from valuation totals if reporting a "value entered" figure, or report the exclusion count transparently if included.
+- **`life_span_years` contains implausible outliers** (values as high as several thousand years in the raw export) that are clearly data-entry artefacts. `clean_dar_register()` does not silently correct these; `life_span_exceeded` is set to `NA` for `life_span_years <= 0`, and `check_unparsed()` flags anything outside a plausible 1–100 year range for manual review before it is used in any Maintenance-dimension claim.
+- **This is a single cross-sectional extract**, not a panel. Any claim about change over time (e.g., "Reach grew from X to Y") requires archiving successive extracts (see `data-raw/README.md`) and is not something a single run of this pipeline can produce.
